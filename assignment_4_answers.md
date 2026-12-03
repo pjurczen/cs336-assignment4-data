@@ -1,0 +1,130 @@
+# CS336 Assignment 4 — Written Answers
+
+## 2.1 Problem (look_at_cc): Looking at Common Crawl
+
+**(a)**
+
+First web page in Common Crawl is http://020bld.cn.vauofnj.cn/html/991f998999.html
+
+I can tell its about removing stains from a flower, its a guide how to do that,
+although it is in chinese so I had to use translator. The page is not longer accessible.
+
+**(b)**
+
+There seems to be navigation and contact form parts extracted as content of the page, as well as contact information
+like email, telephone number etc. that should have been filtered out. Some parts are low quality and might negatively
+impact model performance like learning "Address: Contact Address Contact Address Contact Address". This page does
+contain useful information though, it's an entry from industry encyclopedia and model would learn how to wash out
+stains from lily pollen.
+
+**(c)**
+
+It could be valuable training example when building a dataset for chemistry or biology domain, e.g. apps about plants
+or for an app that would identify best cleaning method for a particular type of stain.
+It might not be great data for coding domain.
+
+**(d)**
+
+1. language: chinese
+   domain: 021sakura.com
+   page type: some sort of news landing page
+
+2. language: chinese
+   domain: 044mm.com
+   page type: porn
+
+3. language: chinese
+   domain: 0553njl.com
+   page type: some sort of landing page
+
+4. language: chinese
+   domain: 0553njl.com
+   page type: blog-report entry
+
+5. language: chinese
+   domain: 07921.cn
+   page type: some sort of job board
+
+6. language: chinese
+   domain: 07921.cn
+   page type: some sort of job board
+
+7. language: english
+   domain: 100.ubc.ca
+   page type: landing page
+
+8. language: russian
+   domain: 11235813.org
+   page type: login page
+
+9. language: russian
+   domain: 123-market.ru
+   page type: category selection in ecommerce
+
+10. language: german
+    domain: 128437.homepagemodules.de
+    page type: personal profile page on a forum
+
+11. language: chinese
+    domain: 168ps.com
+    page type: movie review page
+
+12. language: chinese
+    domain: 198gg.com
+    page type: porn
+
+13. language: greek
+    domain: 1pekesat-exae.mysch.gr
+    page type: forum landing page
+
+14. language: english
+    domain: 2019.whitehorseartshow.com.au
+    page type: art advertisement page
+
+15. language: chinese
+    domain: 223hei.com
+    page type: porn
+
+16. language: chinese
+    domain: 250a.com
+    page type: purchasable dating courses
+
+17. language: chinese
+    domain: 26888hd3.com
+    page type: online casino
+
+18. language: english
+    domain: 2e-vaucresson-garches.agse.fr
+    page type: blog
+
+19. language: japanese
+    domain: 377410.com
+    page type: landing page
+
+20. language: chinese
+    domain: 37online.com
+    page type: news article
+
+21. language: chinese
+    domain: 3iio8u.xyyanglao.com
+    page type: company blog
+
+22. language: chinese
+    domain: 4008881886.cn
+    page type: company landing page
+
+23. language: chinese
+    domain: 431dd.com
+    page type: porn
+
+24. language: chinese
+    domain: 432149.com
+    page type: book or a story
+
+25. language: chinese
+    domain: 4406163.com
+    page type: landing page
+
+Only one was high quality, example 24.
+
+
