@@ -196,3 +196,11 @@ It didn't detect chinese porn sites at all. It however falsely detected some wei
 work with 50% confidence, even though it's simply low quality document. In 100 examples there were 4 not safe for work
 and 2 toxic detected. When an example was harmful the reported confidence was almost 100%, so setting it at 95% would
 be good choice.
+
+## 2.6 Problem (gopher_quality_filters): Gopher quality filters
+
+**(b)**
+
+The filter works for most of the cases as I would expect it to. The problem is however, that we are filtering languages
+without spaces between words like Chinese, Japanese, Thai etc. because of how our rules measure words length and words
+count.
