@@ -5,6 +5,7 @@ from typing import Any
 
 from cs336_data.extraction import extract_text_from_html_bytes
 from cs336_data.language import identify_language
+from cs336_data.masking import mask_email, mask_phone_numbers, mask_ip_address
 
 
 def run_extract_text_from_html_bytes(html_bytes: bytes) -> str | None:
@@ -16,15 +17,15 @@ def run_identify_language(text: str) -> tuple[Any, float]:
 
 
 def run_mask_emails(text: str) -> tuple[str, int]:
-    raise NotImplementedError
+    return mask_email(text)
 
 
 def run_mask_phone_numbers(text: str) -> tuple[str, int]:
-    raise NotImplementedError
+    return mask_phone_numbers(text)
 
 
 def run_mask_ips(text: str) -> tuple[str, int]:
-    raise NotImplementedError
+    return mask_ip_address(text)
 
 
 def run_classify_nsfw(text: str) -> tuple[Any, float]:

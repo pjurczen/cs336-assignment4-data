@@ -1,0 +1,39 @@
+import re
+
+email_regex = r"[a-zA-Z0-9.!#$%&'*+\/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*"
+email_replacement = "|||EMAIL_ADDRESS|||"
+
+phone_number_regex = re.compile(r"""
+    (?<![\w+])                              # don't start mid-word or mid-number
+    (?:
+        # International: +48 123 456 789 | +44 (0)20 7946 0958 | 0044 20 7946 0958
+        (?:\+|00) [1-9]\d{0,2}              # country code
+        (?: [ .-]? \(?\d{1,4}\)? ){2,6}     # 2-6 groups of digits
+      |
+        # North American: 283-182-3829 | (283) 182 3829 | 1-800-555-1234
+        (?: 1[ .-]? )?                      # optional leading 1
+        (?: \([2-9]\d{2}\) | [2-9]\d{2} )   # area code
+        [ .-]? \d{3} [ .-]? \d{4}           # exchange + line number
+      |
+        # National with leading 0 (UK, DE, FR, ...): 020 7946 0958 | (030) 1234567 | 01.23.45.67.89
+        \(?0\d{1,4}\)?                      # area code starting with 0
+        (?: [ .-]? \d{2,4} ){2,4}           # 2-4 groups of digits
+    )
+    (?!\w)                                  # don't end mid-word or mid-number
+""", re.VERBOSE)
+phone_number_replacement = "|||PHONE_NUMBER|||"
+
+ip_address_regex = r"(\b25[0-5]|\b2[0-4][0-9]|\b[01]?[0-9][0-9]?)(\.(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)){3}"
+ip_address_replacement = "|||IP_ADDRESS|||"
+
+
+def mask_email(text: str) -> tuple[str, int]:
+    return re.subn(email_regex, email_replacement, text)
+
+
+def mask_phone_numbers(text: str) -> tuple[str, int]:
+    return re.subn(phone_number_regex, phone_number_replacement, text)
+
+
+def mask_ip_address(text: str) -> tuple[str, int]:
+    return re.subn(ip_address_regex, ip_address_replacement, text)
