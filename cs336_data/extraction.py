@@ -18,7 +18,7 @@ if __name__ == "__main__":
     args = arg_parser.parse_args()
     i: int = 0
 
-    with open('local-shared-data/CC/example.warc.gz', 'rb') as f:
+    with open(args.path, 'rb') as f:
         for record in ArchiveIterator(f, record_types=WarcRecordType.response):
             print(f"Content-Type: {record.http_headers.get('Content-Type', None)}")
             print("Content:")

@@ -134,3 +134,21 @@ Only one was high quality, example 24.
 Quality of the extraction seems better, formatting of the source seems to be better represented, some noise is omitted.
 The true page content is visible in both.
 
+## 2.3 Problem (language_identification): Language identification
+
+**(b)**
+
+We could face issues that the model learned mixing languages if the sources contained more languages. The model could
+start responding partially in one and partially in other language. To counter those issues we could specify a high
+threshold (e.g. 99.9%) of confidence and exclude sources with mixed languages. We could also use multiple models to
+identify language and only include sources that contain consistent classification.
+
+**(c)**
+
+There are no obvious classifier errors, however classification is not perfect, it detects other languages in english
+text and lowers confidence in english. It looks hard to predict confidently that text is english. This might be caused
+by missing text fluency and other characters used in the content like numbers and also similarities between languages.
+It's seemingly easy to identify languages like chinese or japanese mainly because of their unique unicode characters.
+We probably should try to determine english confidence relatively high and also check if there are no other languages
+predicted by the model at the same time in same text, as some sources do mix-in other languages. Probably other better
+criteria would be to try to determine content's fluency and coherence other than just identifying language.
