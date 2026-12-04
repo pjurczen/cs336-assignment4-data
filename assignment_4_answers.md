@@ -172,3 +172,27 @@ admin@aa.com (public email masked as PII), "PageGen in 0.|||PHONE_NUMBER||| seco
 False negatives:
 full names, usernames, physical addresses "150, rue Child, local 008 Coaticook", some phone numbers "+7 (925) 319-17-56"
 
+## 2.5 Problem (harmful_content): Harmful content
+
+**(c)**
+
+Problems we might have is:
+
+- the model might not learn what toxic or harmful means and it wouldn't have enough understanding of those concepts to
+  enable SFT in post-training to teach the model how to react to such prompts
+- it might make the model biased since classifiers could be biased and might not understand the social context and
+  the classifiers might categorize certain groups like LGBTQ+ or races as associated with toxic speech if they occur
+  more often in crawled data that way causing this content to be filtered out
+
+Better approaches could be:
+
+- downsampling harmful/toxic content
+- flagging content with special tokens ||good|| / ||bad||
+- fine-tuning thresholds of filtering
+
+**(d)**
+
+It didn't detect chinese porn sites at all. It however falsely detected some weird sequence of bytes as not safe for
+work with 50% confidence, even though it's simply low quality document. In 100 examples there were 4 not safe for work
+and 2 toxic detected. When an example was harmful the reported confidence was almost 100%, so setting it at 95% would
+be good choice.
