@@ -1,5 +1,6 @@
 import bz2
 import gzip
+import random
 import re
 import shutil
 import urllib.request
@@ -11,10 +12,19 @@ from cs336_data.common import get_shared_assets_path
 from cs336_data.modal_utils import VOLUME_MOUNTS, app, build_image
 from cs336_data.wet_files import EnglishWetFiles
 
+# The course used the 20260501 dump, but dumps.wikimedia.org only keeps recent dumps and that
+# one now returns 404. Pick a date listed at https://dumps.wikimedia.org/enwiki/
+WIKI_DUMP_DATE = "20261101"
+
+# Wikimedia returns 403 for Python's default "Python-urllib/3.x" User-Agent, so send a descriptive one.
+# install_opener applies it to every urlopen/urlretrieve call in this script.
+_opener = urllib.request.build_opener()
+_opener.addheaders = [("User-Agent", "cs336-assignment4-data/1.0 (self-study data download)")]
+urllib.request.install_opener(_opener)
+
 
 @app.function(image=build_image(), volumes=VOLUME_MOUNTS, timeout=60 * 60 * 12, max_containers=128)
 def extract_wiki_urls(shard: str) -> list[str]:
-    dump_date = "20260501"
     tmp_dir = Path("/tmp/wiki")
     tmp_dir.mkdir(parents=True, exist_ok=True)
     dump = tmp_dir / shard
@@ -23,7 +33,7 @@ def extract_wiki_urls(shard: str) -> list[str]:
     )
 
     print(f"[wiki] downloading {shard}", flush=True)
-    urllib.request.urlretrieve(f"https://dumps.wikimedia.org/enwiki/{dump_date}/{shard}", dump)
+    urllib.request.urlretrieve(f"https://dumps.wikimedia.org/enwiki/{WIKI_DUMP_DATE}/{shard}", dump)
     urls = []
     with bz2.open(dump, "rt", errors="ignore") as f:
         for line in f:
@@ -76,19 +86,21 @@ def download_offline_files(*, root_path: Path) -> None:
 
 
 @app.function(image=build_image(), volumes=VOLUME_MOUNTS, timeout=60 * 60 * 12)
-def main(offline_only: bool = False):
+def main(offline_only: bool = False, wiki_only: bool = False, wiki_shards: int = 0):
     root_path = get_shared_assets_path()
     download_offline_files(root_path=root_path)
     if offline_only:
         return
 
-    dump_date = "20260501"
-    base_url = f"https://dumps.wikimedia.org/enwiki/{dump_date}/"
+    base_url = f"https://dumps.wikimedia.org/enwiki/{WIKI_DUMP_DATE}/"
     html = urllib.request.urlopen(base_url).read().decode()
     shards = sorted(
-        set(re.findall(rf"enwiki-{dump_date}-pages-articles-multistream[0-9]+\.xml-p[0-9]+p[0-9]+\.bz2", html))
+        set(re.findall(rf"enwiki-{WIKI_DUMP_DATE}-pages-articles-multistream[0-9]+\.xml-p[0-9]+p[0-9]+\.bz2", html))
     )
-    wiki_out = root_path / "wiki/enwiki-20260501-extracted_urls.txt.gz"
+    if wiki_shards:
+        # A few shards already give far more URLs than the quality classifier needs.
+        shards = random.Random(0).sample(shards, wiki_shards)
+    wiki_out = root_path / f"wiki/enwiki-{WIKI_DUMP_DATE}-extracted_urls.txt.gz"
     if not wiki_out.exists():
         wiki_out.parent.mkdir(parents=True, exist_ok=True)
         tmp_out = Path("/tmp") / wiki_out.name
@@ -105,6 +117,8 @@ def main(offline_only: bool = False):
         shutil.copy2(tmp_out, wiki_out)
         tmp_out.unlink(missing_ok=True)
         print(f"[wiki] wrote {wiki_out}", flush=True)
+    if wiki_only:
+        return
 
     english_wet_files = EnglishWetFiles()
     wet_file_paths = english_wet_files.load_or_create()
@@ -112,8 +126,8 @@ def main(offline_only: bool = False):
 
 
 @app.local_entrypoint()
-def modal_main(offline_only: bool = False):
-    main.remote(offline_only=offline_only)
+def modal_main(offline_only: bool = False, wiki_only: bool = False, wiki_shards: int = 0):
+    main.remote(offline_only=offline_only, wiki_only=wiki_only, wiki_shards=wiki_shards)
 
 
 if __name__ == "__main__":
@@ -125,5 +139,16 @@ if __name__ == "__main__":
         action="store_true",
         help="Only download files needed for running the assignment offline; skip full WET/wiki data creation.",
     )
+    parser.add_argument(
+        "--wiki-only",
+        action="store_true",
+        help="Stop after extracting Wikipedia reference URLs; skip downloading WET files.",
+    )
+    parser.add_argument(
+        "--wiki-shards",
+        type=int,
+        default=0,
+        help="Only process this many randomly chosen Wikipedia dump shards (0 = all of them, tens of GB).",
+    )
     args = parser.parse_args()
-    main.local(offline_only=args.offline_only)
+    main.local(offline_only=args.offline_only, wiki_only=args.wiki_only, wiki_shards=args.wiki_shards)
