@@ -152,3 +152,23 @@ It's seemingly easy to identify languages like chinese or japanese mainly becaus
 We probably should try to determine english confidence relatively high and also check if there are no other languages
 predicted by the model at the same time in same text, as some sources do mix-in other languages. Probably other better
 criteria would be to try to determine content's fluency and coherence other than just identifying language.
+
+## 2.4 Problem (mask_pii): Personally identifiable information
+
+**(d)**
+
+The model might learn to answer with that pattern when asked about phone number, email or IP. Solution to this might be
+treating those as special tokens that the model never learns to generate. We could exclude them when calculating our
+cross entropy loss. Another solution would be to replace those real PII with placeholder values like
+example@example.com. There is another issue in the approach we took, we might mask public information that it would be
+beneficial to contain in the training data. To address this we could do white-listing or train a model that recognizes
+public data.
+
+**(e)**
+
+False positives: 2026-|||PHONE_NUMBER|||:13 (a date identified as a phone number),
+admin@aa.com (public email masked as PII), "PageGen in 0.|||PHONE_NUMBER||| seconds."
+
+False negatives:
+full names, usernames, physical addresses "150, rue Child, local 008 Coaticook", some phone numbers "+7 (925) 319-17-56"
+
