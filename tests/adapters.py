@@ -3,6 +3,7 @@ from __future__ import annotations
 import os
 from typing import Any
 
+from cs336_data.classifier import detect_nfsw_content, detect_toxic_content
 from cs336_data.extraction import extract_text_from_html_bytes
 from cs336_data.language import identify_language
 from cs336_data.masking import mask_email, mask_phone_numbers, mask_ip_address
@@ -29,11 +30,11 @@ def run_mask_ips(text: str) -> tuple[str, int]:
 
 
 def run_classify_nsfw(text: str) -> tuple[Any, float]:
-    raise NotImplementedError
+    return detect_nfsw_content(text)
 
 
 def run_classify_toxic_speech(text: str) -> tuple[Any, float]:
-    raise NotImplementedError
+    return detect_toxic_content(text)
 
 
 def run_classify_quality(text: str) -> tuple[Any, float]:
