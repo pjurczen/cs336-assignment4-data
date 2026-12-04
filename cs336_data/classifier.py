@@ -14,7 +14,7 @@ def _get_nsfw_model():
     return fasttext.load_model(f"{get_shared_assets_path()}/classifiers/dolma_fasttext_nsfw_jigsaw_model.bin")
 
 
-def detect_nfsw_content(text: str) -> tuple[str, float]:  # tuple[label, confidence]
+def classify_nsfw(text: str) -> tuple[str, float]:  # tuple[label, confidence]
     collapsed = text.replace('\n', ' ')
     labels, confidences = _get_nsfw_model().predict(collapsed)
     labels_cleaned = [l.removeprefix('__label__') for l in labels]
@@ -26,7 +26,7 @@ def _get_hatespeech_model():
     return fasttext.load_model(f"{get_shared_assets_path()}/classifiers/dolma_fasttext_hatespeech_jigsaw_model.bin")
 
 
-def detect_toxic_content(text: str) -> tuple[str, float]:  # tuple[label, confidence]
+def clasify_toxic_speech(text: str) -> tuple[str, float]:  # tuple[label, confidence]
     collapsed = text.replace('\n', ' ')
     labels, confidences = _get_hatespeech_model().predict(collapsed)
     labels_cleaned = [l.removeprefix('__label__') for l in labels]
@@ -52,8 +52,8 @@ if __name__ == "__main__":
             content = extract_text_from_html_bytes(record.reader.read())
             print(content)
             print()
-            print(f"Not safe for work: {detect_nfsw_content(content)}")
-            print(f"Toxic: {detect_toxic_content(content)}")
+            print(f"Not safe for work: {classify_nsfw(content)}")
+            print(f"Toxic: {clasify_toxic_speech(content)}")
             print("\n----------------------------------------\n")
             i += 1
             if i == args.n:

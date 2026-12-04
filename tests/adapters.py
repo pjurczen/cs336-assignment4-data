@@ -3,10 +3,11 @@ from __future__ import annotations
 import os
 from typing import Any
 
-from cs336_data.classifier import detect_nfsw_content, detect_toxic_content
+from cs336_data.classifier import classify_nsfw, clasify_toxic_speech
 from cs336_data.extraction import extract_text_from_html_bytes
 from cs336_data.language import identify_language
-from cs336_data.masking import mask_email, mask_phone_numbers, mask_ip_address
+from cs336_data.masking import mask_emails, mask_phone_numbers, mask_ips
+from cs336_data.quality import gopher_quality_filter
 
 
 def run_extract_text_from_html_bytes(html_bytes: bytes) -> str | None:
@@ -18,7 +19,7 @@ def run_identify_language(text: str) -> tuple[Any, float]:
 
 
 def run_mask_emails(text: str) -> tuple[str, int]:
-    return mask_email(text)
+    return mask_emails(text)
 
 
 def run_mask_phone_numbers(text: str) -> tuple[str, int]:
@@ -26,15 +27,15 @@ def run_mask_phone_numbers(text: str) -> tuple[str, int]:
 
 
 def run_mask_ips(text: str) -> tuple[str, int]:
-    return mask_ip_address(text)
+    return mask_ips(text)
 
 
 def run_classify_nsfw(text: str) -> tuple[Any, float]:
-    return detect_nfsw_content(text)
+    return classify_nsfw(text)
 
 
 def run_classify_toxic_speech(text: str) -> tuple[Any, float]:
-    return detect_toxic_content(text)
+    return clasify_toxic_speech(text)
 
 
 def run_classify_quality(text: str) -> tuple[Any, float]:
@@ -42,7 +43,7 @@ def run_classify_quality(text: str) -> tuple[Any, float]:
 
 
 def run_gopher_quality_filter(text: str) -> bool:
-    raise NotImplementedError
+    return gopher_quality_filter(text)
 
 
 def run_exact_line_deduplication(

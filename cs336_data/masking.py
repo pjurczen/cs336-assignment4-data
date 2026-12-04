@@ -32,7 +32,7 @@ ip_address_regex = r"(\b25[0-5]|\b2[0-4][0-9]|\b[01]?[0-9][0-9]?)(\.(25[0-5]|2[0
 ip_address_replacement = "|||IP_ADDRESS|||"
 
 
-def mask_email(text: str) -> tuple[str, int]:
+def mask_emails(text: str) -> tuple[str, int]:
     return re.subn(email_regex, email_replacement, text)
 
 
@@ -40,14 +40,14 @@ def mask_phone_numbers(text: str) -> tuple[str, int]:
     return re.subn(phone_number_regex, phone_number_replacement, text)
 
 
-def mask_ip_address(text: str) -> tuple[str, int]:
+def mask_ips(text: str) -> tuple[str, int]:
     return re.subn(ip_address_regex, ip_address_replacement, text)
 
 
 def mask_text(text: str) -> str:
-    masked_emails, _ = mask_email(text)
+    masked_emails, _ = mask_emails(text)
     masked_phone_numbers, _ = mask_phone_numbers(masked_emails)
-    masked_ips, _ = mask_ip_address(masked_phone_numbers)
+    masked_ips, _ = mask_ips(masked_phone_numbers)
     return masked_ips
 
 
