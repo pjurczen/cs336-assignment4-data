@@ -127,4 +127,10 @@ It might not be great data for coding domain.
 
 Only one was high quality, example 24.
 
+## 2.2 Problem (extract_text): HTML to text conversion
+
+**(b)**
+
+Quality of the extraction seems better, formatting of the source seems to be better represented, some noise is omitted.
+The true page content is visible in both.
 
