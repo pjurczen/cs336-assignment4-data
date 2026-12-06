@@ -4,6 +4,7 @@ import os
 from typing import Any
 
 from cs336_data.classifier import classify_nsfw, clasify_toxic_speech
+from cs336_data.duplication import exact_line_deduplication
 from cs336_data.extraction import extract_text_from_html_bytes
 from cs336_data.language import identify_language
 from cs336_data.masking import mask_emails, mask_phone_numbers, mask_ips
@@ -49,7 +50,7 @@ def run_gopher_quality_filter(text: str) -> bool:
 def run_exact_line_deduplication(
         input_files: list[os.PathLike], output_directory: os.PathLike
 ):
-    raise NotImplementedError
+    exact_line_deduplication(input_files, output_directory)
 
 
 def run_minhash_deduplication(
