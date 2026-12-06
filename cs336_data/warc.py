@@ -2,7 +2,8 @@ from collections.abc import Iterator
 from dataclasses import dataclass
 
 import tldextract
-from fastwarc.warc import ArchiveIterator, WarcRecordType
+from fastwarc.warc import ArchiveIterator, WarcRecord, WarcRecordType
+from resiliparse.parse.http import iterate_http_chunks
 
 from cs336_data.extraction import extract_text_from_html_bytes
 
@@ -11,8 +12,18 @@ from cs336_data.extraction import extract_text_from_html_bytes
 class Page:
     url: str
     domain: str
+    status: int | None
     content_type: str | None
     text: str
+
+
+def _read_body(record: WarcRecord) -> bytes:
+    # wget stores bodies exactly as received, so chunked responses still contain the chunk-size lines
+    # ("1eb\r\n..."). Common Crawl stores bodies already decoded (it renames the header to
+    # X-Crawler-Transfer-Encoding), so this only triggers for our own scrapes.
+    if "chunked" in (record.http_headers.get("Transfer-Encoding") or "").lower():
+        return b"".join(iterate_http_chunks(record.reader))
+    return record.reader.read()
 
 
 def iter_pages(path: str) -> Iterator[Page]:
@@ -22,6 +33,7 @@ def iter_pages(path: str) -> Iterator[Page]:
             yield Page(
                 url=url,
                 domain=tldextract.extract(url).top_domain_under_public_suffix,
+                status=record.http_headers.status_code,
                 content_type=record.http_headers.get("Content-Type"),
-                text=extract_text_from_html_bytes(record.reader.read()),
+                text=extract_text_from_html_bytes(_read_body(record)),
             )
