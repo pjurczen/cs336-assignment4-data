@@ -7,7 +7,7 @@ from cs336_data.classifier import classify_nsfw, clasify_toxic_speech
 from cs336_data.extraction import extract_text_from_html_bytes
 from cs336_data.language import identify_language
 from cs336_data.masking import mask_emails, mask_phone_numbers, mask_ips
-from cs336_data.quality import gopher_quality_filter
+from cs336_data.quality import gopher_quality_filter, classify_quality
 
 
 def run_extract_text_from_html_bytes(html_bytes: bytes) -> str | None:
@@ -39,7 +39,7 @@ def run_classify_toxic_speech(text: str) -> tuple[Any, float]:
 
 
 def run_classify_quality(text: str) -> tuple[Any, float]:
-    raise NotImplementedError
+    return classify_quality(text)
 
 
 def run_gopher_quality_filter(text: str) -> bool:

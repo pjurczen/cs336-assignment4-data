@@ -1,6 +1,9 @@
 from functools import cache
 
+import fasttext
 import nltk
+
+from cs336_data.common import get_shared_assets_path
 
 
 @cache
@@ -47,3 +50,15 @@ def gopher_quality_filter(text: str) -> bool:
     if alpha_count < 0.8 * len(tokens):
         return False
     return True
+
+
+@cache
+def _get_quality_model():
+    return fasttext.load_model(f"{get_shared_assets_path()}/classifiers/quality_classifier.bin")
+
+
+def classify_quality(text: str) -> tuple[str, float]:
+    collapsed = text.replace('\n', ' ')
+    labels, confidences = _get_quality_model().predict(collapsed)
+    labels_cleaned = [l.removeprefix('__label__') for l in labels]
+    return labels_cleaned[0], confidences[0]

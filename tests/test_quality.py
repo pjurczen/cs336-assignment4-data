@@ -11,9 +11,7 @@ def test_classify_quality():
     with open(low_quality_cc_path) as f:
         low_quality_cc = f.read()
     prediction, score = run_classify_quality(low_quality_cc)
-    # TODO: you may have to change this check below, depending on what your
-    # quality classifier returns.
-    assert prediction == "cc"
+    assert prediction == "low"
     assert isinstance(score, float)
     assert score > 0
 
@@ -21,9 +19,7 @@ def test_classify_quality():
     with open(high_quality_wiki_path) as f:
         high_quality_wiki = f.read()
     prediction, score = run_classify_quality(high_quality_wiki)
-    # TODO: you may have to change this check below, depending on what your
-    # quality classifier returns.
-    assert prediction == "wiki"
+    assert prediction == "high"
     assert isinstance(score, float)
     assert score > 0
 
