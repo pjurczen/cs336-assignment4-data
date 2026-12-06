@@ -1,3 +1,4 @@
+import re
 from functools import cache
 
 import fasttext
@@ -50,6 +51,40 @@ def gopher_quality_filter(text: str) -> bool:
     if alpha_count < 0.8 * len(tokens):
         return False
     return True
+
+
+# C4's line cleaning (T5 paper, Raffel et al. 2020), minus its bad-words page filter.
+C4_END_MARKS = (".", "!", "?", '"', "”")
+C4_POLICY_SUBSTRINGS = (
+    "terms of use", "privacy policy", "cookie policy", "uses cookies", "use of cookies", "use cookies")
+C4_CITATION = re.compile(r"\[\d*\]|\[edit\]|\[citation needed\]")
+# Not a C4 line rule: site footers. C4 lost them through corpus-wide dedup (many pages per site), a small sample can't.
+FOOTER_SUBSTRINGS = ("©", "copyright", "all rights reserved")
+
+
+def c4_clean(text: str) -> str | None:
+    """Keep only sentence-like lines, like C4 did. Returns None if the whole page should be dropped."""
+    lines = []
+    for line in text.splitlines():
+        line = C4_CITATION.sub("", line).strip()
+        lower = line.lower()
+        if "lorem ipsum" in lower or "{" in line:
+            return None
+        if (
+                len(line.split()) < 3
+                or not line.endswith(C4_END_MARKS)
+                or "javascript" in lower
+                or any(s in lower for s in C4_POLICY_SUBSTRINGS)
+                or any(s in lower for s in FOOTER_SUBSTRINGS)
+        ):
+            continue
+        lines.append(line)
+
+    cleaned = "\n".join(lines)
+    _ensure_punkt()
+    if len(nltk.sent_tokenize(cleaned)) < 5:
+        return None
+    return cleaned
 
 
 @cache

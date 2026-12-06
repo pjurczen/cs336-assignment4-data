@@ -15,22 +15,23 @@ from nltk.util import ngrams
 from cs336_data.union import UnionFind
 
 
-def exact_line_deduplication(input_files: list[os.PathLike], output_directory: os.PathLike) -> None:
-    lines_counter = Counter()
+def remove_repeated_lines(texts: list[str]) -> list[str]:
+    """Exact line dedup in memory: drop every line that occurs more than once across all texts."""
+    lines_counter = Counter(hash(line) for text in texts for line in text.splitlines(keepends=True))
+    return [
+        "".join(line for line in text.splitlines(keepends=True) if lines_counter[hash(line)] == 1)
+        for text in texts
+    ]
 
-    for path in input_files:
-        with open(path) as f:
-            for line in f:
-                lines_counter[hash(line)] += 1
+
+def exact_line_deduplication(input_files: list[os.PathLike], output_directory: os.PathLike) -> None:
+    texts = [Path(path).read_text() for path in input_files]
 
     output_dir = Path(output_directory)
     output_dir.mkdir(parents=True, exist_ok=True)
 
-    for path in input_files:
-        with open(path) as f_in, open(output_dir / Path(path).name, "w") as f_out:
-            for line in f_in:
-                if lines_counter[hash(line)] == 1:
-                    f_out.write(line)
+    for path, text in zip(input_files, remove_repeated_lines(texts)):
+        (output_dir / Path(path).name).write_text(text)
 
 
 def minhash_deduplication(

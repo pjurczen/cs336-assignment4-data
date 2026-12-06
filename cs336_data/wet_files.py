@@ -87,7 +87,7 @@ def make_wet_file_on_modal(wet_file: _EnglishWetFile) -> Path:
 
 
 class EnglishWetFiles(Furu[list[Path]]):
-    n_files: int = 2500
+    n_files: int = 8
     group_size: int = 4
     shuffle_seed: int = 336
     crawl_id: str = "CC-MAIN-2026-17"
