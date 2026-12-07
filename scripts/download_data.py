@@ -85,13 +85,7 @@ def download_offline_files(*, root_path: Path) -> None:
             urllib.request.urlretrieve(url, out)
 
 
-@app.function(image=build_image(), volumes=VOLUME_MOUNTS, timeout=60 * 60 * 12)
-def main(offline_only: bool = False, wiki_only: bool = False, wiki_shards: int = 0):
-    root_path = get_shared_assets_path()
-    download_offline_files(root_path=root_path)
-    if offline_only:
-        return
-
+def create_wiki_urls(root_path: Path, wiki_shards: int) -> None:
     base_url = f"https://dumps.wikimedia.org/enwiki/{WIKI_DUMP_DATE}/"
     html = urllib.request.urlopen(base_url).read().decode()
     shards = sorted(
@@ -117,6 +111,17 @@ def main(offline_only: bool = False, wiki_only: bool = False, wiki_shards: int =
         shutil.copy2(tmp_out, wiki_out)
         tmp_out.unlink(missing_ok=True)
         print(f"[wiki] wrote {wiki_out}", flush=True)
+
+
+@app.function(image=build_image(), volumes=VOLUME_MOUNTS, timeout=60 * 60 * 12)
+def main(offline_only: bool = False, wiki_only: bool = False, wiki_shards: int = 0, skip_wiki: bool = False):
+    root_path = get_shared_assets_path()
+    download_offline_files(root_path=root_path)
+    if offline_only:
+        return
+
+    if not skip_wiki:
+        create_wiki_urls(root_path, wiki_shards)
     if wiki_only:
         return
 
@@ -126,8 +131,8 @@ def main(offline_only: bool = False, wiki_only: bool = False, wiki_shards: int =
 
 
 @app.local_entrypoint()
-def modal_main(offline_only: bool = False, wiki_only: bool = False, wiki_shards: int = 0):
-    main.remote(offline_only=offline_only, wiki_only=wiki_only, wiki_shards=wiki_shards)
+def modal_main(offline_only: bool = False, wiki_only: bool = False, wiki_shards: int = 0, skip_wiki: bool = False):
+    main.remote(offline_only=offline_only, wiki_only=wiki_only, wiki_shards=wiki_shards, skip_wiki=skip_wiki)
 
 
 if __name__ == "__main__":
@@ -150,5 +155,12 @@ if __name__ == "__main__":
         default=0,
         help="Only process this many randomly chosen Wikipedia dump shards (0 = all of them, tens of GB).",
     )
+    parser.add_argument(
+        "--skip-wiki",
+        action="store_true",
+        help="Skip the Wikipedia URL extraction entirely and go straight to the English WET files.",
+    )
     args = parser.parse_args()
-    main.local(offline_only=args.offline_only, wiki_only=args.wiki_only, wiki_shards=args.wiki_shards)
+    main.local(
+        offline_only=args.offline_only, wiki_only=args.wiki_only, wiki_shards=args.wiki_shards, skip_wiki=args.skip_wiki
+    )
