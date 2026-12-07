@@ -279,3 +279,120 @@ Projection to the entire dump (`CC-MAIN-2026-17` has 100,000 WET files, 40× as 
 | per-document filters | 40×             | ~19 h with the same 128 containers; ~30 min with 40× as many (parallel per file)                                                                                            |
 | deduplication        | ~370M documents | ~2.5 h with 160 shards of the current size, but duplicates only found within each shard; global dedup needs a distributed implementation (the signatures alone are ~300 GB) |
 | selection            | 40× the scores  | a few minutes (reads only scores and lengths)                                                                                                                               |
+
+## 4 Problem (inspect_filtered_data): Inspect filtered data
+
+**(a)**
+
+1st Example:
+https://industrialsewingmachinereviews.biz/8700_head_portable_sewing_machine_industrial_leather_sewing_tool_65807.htm
+p_c4=0.104  (3,713 chars)
+Specification Material: Iron Machine Head: 8700 Color: White Mounting Type: Freestanding Process: High-temperature Spray
+Painting Sewing Line: 1 Kind (Straight Line) Maximum Sewing Length: 0.5cm/0.197in Package Size: 255565cm/9.842125.59inch
+Product Size: 481825cm/18.897.089.84inch Gross Weight: 28kg/61 lbs Package Includes 1 Straight Stitch Sewing Machine 1
+English Operation Manual Other Accessories for Assembly. 8700 Head - Portable Sewing Machine Industrial Leather Sewing
+Tool. Sewing Line: 1 Kind (Straight Line). Maximum Sewing Length: 0.5cm/0.197in. Package Size: 255565cm/9.842125.59inch.
+Product Size: 481825cm/18.897.089.84inch. 1 Straight Stitch Sewing Machine. Please note that if parts are missing, it
+may cause personal injury, and we recommend wearing safety devices (not included) for operation.
+It can be used with a clutch motor, a table and an energy-saving belt motor (not included). Please read the operating
+manual completely before use. And pay particular attention to the safety instructions included.
+Please allow the slight color difference caused by the shooting light and 1-3 cm error due to manual measurement, and
+make sure you do not mind before ordering. Last and Durable: This product is made of high-quality iron and adapts a
+high-temperature spray paint treatment, which is strong, durable, wear-resistant, not easy to deform, and has a long
+service life.
+Excellent Sewing: The sewing needle can be moved up and down by turning the handwheel, and The clearly ma
+
+Conclusion: this example is a sort of guide. It's not very bad but it is a bit technical and doesn't have fluency as
+the validation set does. Probably the numbers pull the quality score down.
+
+2nd Example:
+https://teentrust.ng/milky-doughnut-a-sweet-sensation/
+p_c4=0.214  (2,071 chars)
+Milky doughnuts have recently captured the hearts and taste buds of Nigerians, quickly becoming a viral sensation. From
+flooding social media feeds to earning reviews from bloggers and even being mentioned in national health discussions,
+this sweet delight is now the talk of the town.
+Doughnuts have always been a common snack, especially for school children in Nigeria. They are affordable, easy to
+prepare, and readily available, often considered inferior to more luxurious treats like cakes and pies. Yet, the arrival
+of milky doughnuts has turned this perception on its head, with Nigerians enthusiastically joining the “Milky Doughnut
+Gang.”
+At first glance, the appeal of milky doughnuts lies in their creamy outer layer, enticing both the eyes and the taste
+buds.
+If you would like to try making these delectable delights yourself, here’s a step-by-step guide to recreating the magic
+of milky doughnuts at home.
+Milk Filling: Evaporated, powdered, and condensed milk. Powdered milk is also used for coating.
+Whisk yeast, warm water (or liquid milk) and sugar. Let it proof for 510 minutes until foamy. Add flour, powdered milk
+(optional), eggs, salt, vanilla, and the yeast mixture into a mixing bowl.
+Mix on low speed (or manually) for 2 minutes until a dough forms.
+Add softened butter and mix for 57 minutes until the dough becomes slightly sticky.
+Lightly grease a bowl, place the dough inside, and rub oil on it to prevent drying.
+Cover and let it rise for 1 hour and 30 minutes.
+Cut par
+
+Conclusion: this seems like a cooking guide and should be fine for language modelling.
+
+3rd Example:
+https://weeklysauce.com/childbirth-now-costs-nearly-3000-for-insured-americans/
+p_c4=0.615  (4,592 chars)
+Better have some savings stored up before you rush to the delivery room: A new analysis shows the average out-of-pocket
+expense for delivering a child in the United States is nearly $3,000, even if you’re insured.
+Other studies have looked at the costs for specific services, such as Cesarean sections versus vaginal deliveries, but
+those are only a small part of the picture. The road to recovery after giving birth can take a network of care,
+including a host of doctors and even therapists. So, the Kaiser Family Foundation analysis took a comprehensive view of
+the cost of pregnancy, including elements of post-delivery care.
+“As someone who’s been pregnant before, I know that’s not the only cost that comes up,” said Cynthia Cox, co-author of
+the analysis and a vice president at the Kaiser Family Foundation (KFF). “There’s postnatal care, postpartum care, but
+other things that may come about as well, like physical therapy.”
+The analysis comes on the heels of the U.S. Supreme Court ruling that overturned the 1973 landmark Roe v. Wade decision
+guaranteeing women the right to an abortion. The new ruling could mean women who are denied abortions in states where
+the procedure is no longer legal could face hefty health care costs if they decide to have a child, even if they can’t
+afford it.
+To determine just how much childbirth costs, the KFF researchers examined private insurance data from the IBM MarketScan
+Encounters Database from 2018 through 2020, and compared the average health s
+
+Conclusion: this is a fluent article, seems fine for language modelling.
+
+4th Example:
+https://www.southerninlaw.com/2017/08/recent-things-birthday-preparations-and-hulking-out.html
+p_c4=0.411  (4,049 chars)
+Helloooo lovelies! This is the last time I'll be writing to you as a 24 year old because tomorrow is my birthday and I
+am then a quarter of a century old.
+Holyyyyy cow. Meanwhile I still get asked for ID, still get asked how my day was at school (almost every time I go to
+the grocery store) and am constantly asked what I'm going to study at university now that I've finished the HSC.... um
+yeah... if that was the case, I've had a 7 year long "gap year".
+But luckily, I'm going to catch you up on what's really been happening in my world recently.
+Recent Surprises: The beautiful Megan sent me a surprise birthday gift that I totally wasn't expecting! The package
+arrived yesterday and I saw the Book Depository label and thought "huh?! I thought the book I preordered wasn't due out
+until October!" and then I opened it and thought "huh? I didn't order this" - but then I thought again and knew exactly
+who it was that had ordered it! My sweet New Zealand friend!
+THANK YOUUUUUU again, my sweet friend!
+Recent Weight Lifting: The other day I was walking in the park when my Mum sent me the first photo. She was just about
+to leave for work when she realised one of the potted trees had fallen into the pool with the wind the night before.
+She's got carpal tunnel issues at the moment so I knew she couldn't go out - and I knew that Jesse was interstate for
+work for the day so he couldn't get it out - so I decided to hulk out and haul that thing out of the pool myself.
+I don't actually know how
+
+Conclusion: This looks like a blogpost, it contains some slang, which might have caused lower score, but general
+fluency for language modelling seems okay-ish.
+
+5th Example:
+https://stopsmokingcigarettenow.com/category/how-to-quit-smoking-cigarettes/
+p_c4=0.985  (1,784 chars)
+The dangers of second hand smoke are well documented. Now, those that make the second-hand toxins are at risk of getting
+a double dose of unhealthy air, courtesy of themselves.
+A recently study shows that smokers who inhale their own secondhand smoke in enclosed spaces add significantly to the
+health risks associated with cigarette smoking.
+The study, published in Environmental Health, shows that for a smoker who smokes 14 cigarettes a day, inhaling his or
+her own secondhand smoke by smoking in an enclosed space results in exposure to the equivalent of smoking another 2.6
+cigarettes.
+According to reports, researchers say the results contradict the prevailing assumption that the additional dangers of
+inhaling secondhand smoke would be negligible in comparison to the risks associated with directly inhaling cigarette
+smoke for smokers.
+Researchers analyzed the contribution of secondhand smoke to total carcinogen (the cancer causing-compounds in tobacco)
+exposure in 15 smokers who worked as newsagents in Italy.
+The results showed that secondhand smoke accounted for between 15 and 23 percent for regular cigarettes and 21 and 34
+percent for light cigarettes of a measure of carcinogen exposure.
+The average smoker in the study smoked 14 cigarettes per day; inhaling of the smoker’s own secondhand smoke added the
+carcinogen equivalent of smoking another 2.6 regular cigarettes, according to the study.
+In addition, inhaling secondhand smoke from other smokers in the environment added the
+
+Conclusion: this looks like our best example. It's fluent and is written in a coherent langauge.
