@@ -27,6 +27,7 @@ import shutil
 import subprocess
 import sys
 import time
+import uuid
 from dataclasses import asdict
 from pathlib import Path
 
@@ -45,19 +46,52 @@ from cs336_basics.data import get_batch
 from cs336_basics.model import BasicsTransformerLM
 from cs336_basics.optimizer import get_cosine_lr
 from cs336_basics.train_config import Config, PathsConfig
-from cs336_data.modal_utils import MODAL_SECRETS, VOLUME_MOUNTS, app, build_image
+from cs336_data.modal_utils import MODAL_SECRETS, VOLUME_MOUNTS, app, build_image, data_volume
 
 logger = logging.getLogger(__name__)
 N_GPUS = 8
 DEFAULT_MODAL_VALID_BIN = "/shared-data/tokenized_paloma_c4_100_domains_validation.bin"
-DEFAULT_MODAL_MODEL_OUTPUT = "/root/data/output/your_data"
+DEFAULT_MODAL_MODEL_OUTPUT = "/root/data/output/gpt2-medium_cc-filtered-2.6B"  # last part = W&B run name
 LOCAL_DATA_DIR = Path("/tmp/data")
 EPHEMERAL_DISK_MB = 52_4288
+
+# Resuming: Modal can preempt GPU containers and then restarts the function from the start. The master process saves
+# model + optimizer + step every CHECKPOINT_INTERVAL steps; a restart continues from there, so a preemption loses at
+# most that many steps. To start a run over from scratch, delete <model_output>/checkpoint (or change the run name).
+CHECKPOINT_INTERVAL = 2_000
 
 if torch.cuda.is_available():
     torch.set_float32_matmul_precision("high")
 
 install(show_locals=True)
+
+
+def checkpoint_path(cfg: Config) -> Path:
+    return cfg.paths.model_output / "checkpoint" / "last.pt"
+
+
+def save_checkpoint(cfg: Config, model, optimizer, next_step: int) -> None:
+    path = checkpoint_path(cfg)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp_path = path.with_suffix(".tmp")
+    torch.save({"model": model.state_dict(), "optimizer": optimizer.state_dict(), "next_step": next_step}, tmp_path)
+    tmp_path.rename(path)  # a preemption during the save leaves the previous checkpoint intact
+    try:
+        data_volume.commit()  # persist it now, not only when the container exits
+    except Exception as e:
+        logger.warning(f"Could not commit the volume ({e}); relying on Modal's background commits")
+    logger.info(f"Saved checkpoint at step {next_step} to {path}")
+
+
+def wandb_run_id(cfg: Config) -> str:
+    """The same W&B run id across restarts, so a resumed training continues the same curve."""
+    path = cfg.paths.model_output / "wandb_run_id.txt"
+    if path.exists():
+        return path.read_text().strip()
+    run_id = uuid.uuid4().hex[:12]
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(run_id)
+    return run_id
 
 
 def train_from_config(cfg: Config) -> None:
@@ -111,6 +145,8 @@ def train_from_config(cfg: Config) -> None:
                 project=cfg.training.wandb_project,
                 config=asdict(cfg),
                 name=cfg.paths.model_output.name,
+                id=wandb_run_id(cfg),
+                resume="allow",
             )
 
     # Seed each process differently so we can be sure that they
@@ -169,6 +205,18 @@ def train_from_config(cfg: Config) -> None:
         fused=True,
     )
 
+    # Resume after a preemption: every rank loads the same checkpoint (so they stay in sync)
+    start_step = 0
+    if checkpoint_path(cfg).exists():
+        checkpoint = torch.load(checkpoint_path(cfg), map_location=cfg.training.device)
+        model.load_state_dict(checkpoint["model"])
+        optimizer.load_state_dict(checkpoint["optimizer"])
+        start_step = checkpoint["next_step"]
+        del checkpoint
+        torch.manual_seed(seed + start_step)  # fresh random batches, not a replay of the ones from step 0
+        if is_master_process:
+            logger.info(f"Resumed from {checkpoint_path(cfg)} at step {start_step}")
+
     # Get the first batch
     batch_x, batch_y = get_batch(
         train_data,
@@ -176,7 +224,7 @@ def train_from_config(cfg: Config) -> None:
         context_length=cfg.model.context_length,
         device=cfg.training.device,
     )
-    for i in (pbar := trange(cfg.training.train_steps, desc="Training", disable=not is_master_process)):
+    for i in (pbar := trange(start_step, cfg.training.train_steps, desc="Training", disable=not is_master_process)):
         lr = get_cosine_lr(
             i,
             max_learning_rate=cfg.training.lr,
@@ -251,6 +299,9 @@ def train_from_config(cfg: Config) -> None:
 
                 # Write weights:
                 torch.save(model.state_dict(), model_weights_output_path)
+
+        if is_master_process and (i + 1) % CHECKPOINT_INTERVAL == 0 and i + 1 < cfg.training.train_steps:
+            save_checkpoint(cfg, model, optimizer, next_step=i + 1)
 
     # Calculate final estimated dev loss
     if is_master_process:

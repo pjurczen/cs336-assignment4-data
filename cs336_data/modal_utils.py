@@ -34,4 +34,4 @@ VOLUME_MOUNTS: dict[str | PurePosixPath, modal.Volume | modal.CloudBucketMount] 
     str(MODAL_SHARED_PATH): shared_data_volume,
 }
 
-MODAL_SECRETS = []
+MODAL_SECRETS = [modal.Secret.from_name("wandb")]  # WANDB_API_KEY for train.py's logging
