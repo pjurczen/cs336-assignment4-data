@@ -260,3 +260,22 @@ Part 3: selection by C4-classifier score (`scripts/select_train_data.py`)
 
 ≈ tokens = characters / 4 (a rough average for English with the GPT-2 tokenizer). The filtering script only counted
 documents, so token counts before and within part 1 were not measured.
+
+**(b)**
+
+Runtime on the 2,500 WET files (wall-clock, on Modal):
+
+| step                                                               | runtime         | parallelism                                   |
+|--------------------------------------------------------------------|-----------------|-----------------------------------------------|
+| per-document filters + C4 classifier score (`filter_wet_files.py`) | 28 min          | 625 files on up to 128 single-core containers |
+| MinHash + exact line deduplication (`select_train_data.py`)        | ~2 h 25 min     | 4 shards in parallel, 1 core each             |
+| selection by C4 classifier score (`select_train_data.py`)          | 46 s            | 1 container                                   |
+| **total**                                                          | **~2 h 55 min** |                                               |
+
+Projection to the entire dump (`CC-MAIN-2026-17` has 100,000 WET files, 40× as many):
+
+| step                 | work            | estimated runtime                                                                                                                                                           |
+|----------------------|-----------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| per-document filters | 40×             | ~19 h with the same 128 containers; ~30 min with 40× as many (parallel per file)                                                                                            |
+| deduplication        | ~370M documents | ~2.5 h with 160 shards of the current size, but duplicates only found within each shard; global dedup needs a distributed implementation (the signatures alone are ~300 GB) |
+| selection            | 40× the scores  | a few minutes (reads only scores and lengths)                                                                                                                               |
