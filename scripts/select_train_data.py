@@ -24,7 +24,7 @@ NUM_BANDS = 10
 NGRAMS = 5
 JACCARD_THRESHOLD = 0.8
 
-CHARS_PER_TOKEN = 4  # rough estimate, only used to pick documents for the budget
+CHARS_PER_TOKEN = 4.7  # measured with the GPT-2 tokenizer on a filtered file (61.97M chars -> 13.16M tokens)
 DEDUPED_DIR = "data/deduped"
 
 

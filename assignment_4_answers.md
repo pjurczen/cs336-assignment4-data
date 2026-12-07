@@ -226,12 +226,12 @@ Part 1: per-document filters on all 2,500 WET files (`scripts/filter_wet_files.p
 | step                                    | documents removed | documents left | ≈ tokens left | share of documents read | share of all discarded |
 |-----------------------------------------|------------------:|---------------:|--------------:|------------------------:|-----------------------:|
 | documents read                          |                   |     15,923,174 |  not measured |                         |                        |
-| C4 line rules                           |         4,828,399 |     11,094,775 |  not measured |                   30.3% |                  34.9% |
+| C4 line rules                           |         4,828,399 |     11,094,775 |  not measured |                   30.3% |                  36.0% |
 | language identification                 |           191,827 |     10,902,948 |  not measured |                    1.2% |                   1.4% |
 | NSFW classifier                         |            99,769 |     10,803,179 |  not measured |                    0.6% |                   0.7% |
 | toxicity classifier                     |           244,451 |     10,558,728 |  not measured |                    1.5% |                   1.8% |
-| Gopher rules                            |         1,370,446 |      9,188,282 |  not measured |                    8.6% |                   9.9% |
-| C4 classifier score (stored, no filter) |                 0 |      9,188,282 |         9.77B |                      0% |                     0% |
+| Gopher rules                            |         1,370,446 |      9,188,282 |  not measured |                    8.6% |                  10.2% |
+| C4 classifier score (stored, no filter) |                 0 |      9,188,282 |         8.32B |                      0% |                     0% |
 
 On this filtered subset I ran following filtering in this order:
 
@@ -242,24 +242,25 @@ Part 2: deduplication in 4 parallel shards (`scripts/select_train_data.py`)
 
 | step                                        | documents removed | documents left | ≈ tokens left | share of documents read | share of all discarded |
 |---------------------------------------------|------------------:|---------------:|--------------:|------------------------:|-----------------------:|
-| MinHash + LSH (near-duplicate documents)    |           986,384 |      8,201,898 |         8.85B |                    6.2% |                   7.1% |
-| exact line dedup (pages left < 5 sentences) |           984,322 |      7,217,576 |         7.35B |                    6.2% |                   7.1% |
+| MinHash + LSH (near-duplicate documents)    |           986,384 |      8,201,898 |         7.53B |                    6.2% |                   7.3% |
+| exact line dedup (pages left < 5 sentences) |           984,322 |      7,217,576 |         6.26B |                    6.2% |                   7.3% |
 
-This produced 7.22M documents containing ~7.35B tokens, from which I selected documents with highest scores from the C4
+This produced 7.22M documents containing ~6.26B tokens, from which I selected documents with highest scores from the C4
 quality classifier that were stored from the first pipeline part, to aim for maximum of 4 epochs (with a bit of a safe
-margin) during final training run (target training run is 8.6B tokens). As result of that I kept 2.09M documents
-(13.1%) that together are around 2.5B tokens. This should result in doing around 3.5 epochs on the dataset during
+margin) during final training run (target training run is 8.6B tokens). As result of that I kept 2.49M documents
+(15.7%) that together are around 2.5B tokens. This should result in doing around 3.5 epochs on the dataset during
 the training run.
 
 Part 3: selection by C4-classifier score (`scripts/select_train_data.py`)
 
 | step                                  | documents removed | documents left | ≈ tokens left | share of documents read | share of all discarded |
 |---------------------------------------|------------------:|---------------:|--------------:|------------------------:|-----------------------:|
-| keep highest scores up to 2.5B tokens |         5,128,065 |      2,089,511 |         2.50B |                   32.2% |                  37.1% |
-| **kept in total**                     |                   |  **2,089,511** |     **2.50B** |               **13.1%** |                        |
+| keep highest scores up to 2.5B tokens |         4,725,086 |      2,492,490 |         2.50B |                   29.7% |                  35.2% |
+| **kept in total**                     |                   |  **2,492,490** |     **2.50B** |               **15.7%** |                        |
 
-≈ tokens = characters / 4 (a rough average for English with the GPT-2 tokenizer). The filtering script only counted
-documents, so token counts before and within part 1 were not measured.
+≈ tokens = characters / 4.7, the ratio measured with the GPT-2 tokenizer on a sample of the filtered data (61.97M
+characters gave 13.16M tokens). The filtering script only counted documents, so token counts before and within part 1
+were not measured. The selection kept the documents with a C4-classifier score >= 0.047.
 
 **(b)**
 
@@ -552,8 +553,13 @@ The Good Shepherd (Jesus) doesn’t…
 
 Conclusion: this got correctly filtered out by the Gopher filter.
 
-4 Problem (filter_data): Filter data for language modeling
+## 4 Problem (filter_data): Filter data for language modeling
 
 **(c)**
 
 No adjustments, I think the results of our trained C4 quality classifier were decent.
+
+## 4 Problem (tokenize_data): Tokenize data
+
+My dataset contains 2,601,787,518 tokens.
+
