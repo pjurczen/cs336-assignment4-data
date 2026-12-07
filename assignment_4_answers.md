@@ -396,3 +396,164 @@ carcinogen equivalent of smoking another 2.6 regular cigarettes, according to th
 In addition, inhaling secondhand smoke from other smokers in the environment added the
 
 Conclusion: this looks like our best example. It's fluent and is written in a coherent langauge.
+
+**(b)**
+
+=== [c4_clean] https://navamenecesflooringllc.com/404
+404
+(214) 515-8613
+Home
+About
+Services
+Hardwood Floor Refinishing
+Dallas, TX
+Plano, TX
+Allen, TX
+Carrollton, TX
+Hardwood Floor
+Installation
+Dallas, TX
+Plano, TX
+Allen, TX
+Carrollton, TX
+Vinyl Plank Flooring
+Installation
+Dallas, TX
+Plano, TX
+Allen, TX
+Carrollton, TX
+More Services
+Hardwood Floor Installation
+Hardwood Floor Refinishing
+Laminate Floor Installation
+Engineered Wood Floor Installation
+Floor Repair & Maintenance
+Luxury Vinyl Plank (LVP) Installation
+Vinyl Flooring in Dallas, TX
+Hardwood Flooring Dallas, TX
+More Locations
+Gallery
+Blog
+Contact
+Reviews
+404
+The page can not be found
+It is possible that the page you are looking for has been deleted,
+has changed its name or is temporarily unavailable.
+Back to Home
+@ 2025 - Nava Meneces Flooring LLC | All Rights Reserved
+
+Conclusion: removal was justified, it is a list of some strings, it isn't fluent at all and wouldn't teach much a model.
+
+=== [lang] https://hspop.uw.edu/publication/an-ounce-of-prevention-what-are-the-returns-second-edition-1999/
+An ounce of prevention ... what are the returns? Second edition, 1999. - Health Systems and Population Health
+University of Washington
+Health Systems and Population Health
+SCHOOL OF PUBLIC HEALTH
+About
+Meet the Leadership
+Meet the Faculty
+HSPop Facts
+Join the Team
+Equity, Diversity, and Inclusion
+Equity, Diversity, and Inclusion Resources
+Equity, Diversity, and Inclusion News
+HSPOP Talks
+Make a Gift
+Contact Us
+Academic Experience
+Academic Programs
+Health Services Doctor of Philosophy
+Health Systems and Population Health Master of Science
+Health Systems and Population Health Master of Public Health
+Online Master of Public Health
+Community-Oriented Public Health Practice Master of Public Health
+Master of Health Administration
+Executive Master of Health Administration
+Master of Health Informa
+
+Conclusion: the language is still very not-fluent, didn't pass our english language filter probably
+because of many unique names.
+
+=== [nsfw] https://fapflex.com/videos/ellie_tay__ethan_seeks_ellie_tay_fixes_a_sandwich_for_sons_friend_before_having_him_feed_her_his_sausage__32705
+FapFlex's finest: Ellie Tay in Ellie Tay fixes a sandwich for son's friend before having him feed her his sausage
+Home
+Videos
+Tags
+Stars
+Contacts
+Enter
+0%
+Rating of the video
+0 0
+Views: 469
+Duration: 00:25:38
+Tags: All Sex Mature Big Fake Tits Straight Oral Sex Naughty America Sexy SiteRip MILFs Mommy My Friend
+Stars: Ellie Tay Ethan Seeks
+Ellie Tay in Ellie Tay fixes a sandwich for son's friend before having him feed her his sausage
+Ethan stops by to meet up with his friend, but his friend is out. That's OK as his friend's mom, Ellie Tay, invites
+Ethan in and makes him a sandwich. Ethan takes this opportunity to get some clout by going live and broadcasting rumors
+of Ellie making him a sandwich after having sex with him. Ellie catches Ethan in the act though. He explains that it's
+only a
+
+Conclusion: obviously correctly filtered out as NSFW.
+
+=== [toxic] http://www.babellibrary.com/2015/09/the-theater-of-babel-1122-i-condescend.html
+Babel Library: The Theater of Babel #1122: I condescend ?
+skip to main | skip to sidebar
+Babel Library
+The Library is unlimited but periodic.If an eternal traveler should journey in any direction, he would find after untold
+centuries that the same volumes are repeated in the same disorder-which, repeated, becomes order: the Order. My solitude
+is cheered by that elegant hope. Jorge Luis Borges
+Thursday, September 10, 2015
+The Theater of Babel #1122: I condescend ?
+Yeraz : a trigrammic appertinence always equalised
+Nellie : the type of remiss women the reader shall complain
+Karianna : the type of cerial callgirl the public shall critic
+Nejm : a crafty one-eighth sometime ligated
+Sébus : an easy-going gramineous looch
+Axele : the type of datable zulu we will disgusts
+1st Act
+Nejm, disseminati
+
+Conclusion: this looks like a scene from an act that got wrongly classified as toxic, however it probably wouldn't
+add much value to our C4 dataset because of a format it is written and probably would have been dropped by quality
+classifier later.
+
+=== [gopher] https://dtjsoft.com/2015/10/22/what-the-good-shepherd-doesnt-do/
+What The Good Shepherd Doesn't Do
+↓
+JAVASCRIPT IS DISABLED. Please enable JavaScript on your browser to best view this site.
+Andrew Bernhardt's Home Page
+Search for:
+Home
+Writings
+Apologetics
+My Books
+Recommended Reading
+Ghana-Trip-(2005)
+Mazes
+DTJ-BBS
+Contact Me
+Home→Jesus Christ→What The Good Shepherd Doesn’t Do
+Post navigation
+← Zombie Ants and the Flesh
+“Say These Words…” →
+What The Good Shepherd Doesn’t Do
+Andrew Bernhardt's Home Page Posted on October 22, 2015 by Andrew Bernhardt October 22, 2015
+The Good Shepherd (Jesus) doesn’t…
+… Leave me hungry,
+… “Feed” himself at my expense,
+… Leave me unprotected from predators and robbers,
+… Leave me where I was driven to,
+… Abandon me when I stray away,
+… Let me stay “weak” or “sick”,
+… Consider me just a business burden (as the hired shephe
+
+Conclusion: this got correctly filtered out by the Gopher filter.
+
+4 Problem (filter_data): Filter data for language modeling
+
+**(c)**
+
+No adjustments, I think the results of our trained C4 quality classifier were decent.
