@@ -37,3 +37,17 @@ def iter_pages(path: str) -> Iterator[Page]:
                 content_type=record.http_headers.get("Content-Type"),
                 text=extract_text_from_html_bytes(_read_body(record)),
             )
+
+
+def iter_wet_pages(path: str) -> Iterator[Page]:
+    # WET files hold plain-text "conversion" records (no HTML, no HTTP), so iter_pages can't read them.
+    with open(path, "rb") as f:
+        for record in ArchiveIterator(f, record_types=WarcRecordType.conversion):
+            url = record.headers.get("WARC-Target-URI")
+            yield Page(
+                url=url,
+                domain=tldextract.extract(url).fqdn.lower().removeprefix("www."),  # full hostname, unlike iter_pages
+                status=None,
+                content_type=record.headers.get("Content-Type"),
+                text=record.reader.read().decode("utf-8", errors="replace"),
+            )

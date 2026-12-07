@@ -4,7 +4,9 @@ from functools import cache
 import fasttext
 import nltk
 
+from cs336_data.classifier import clasify_toxic_speech, classify_nsfw
 from cs336_data.common import get_shared_assets_path
+from cs336_data.language import identify_language
 
 
 @cache
@@ -87,6 +89,30 @@ def c4_clean(text: str) -> str | None:
     return cleaned
 
 
+def basic_filter_reason(text: str) -> str | None:
+    """None if the text is English, not NSFW, not toxic and passes Gopher; otherwise the first filter that rejected it."""
+    label, conf = identify_language(text)
+    if label != "en" or conf < 0.80:
+        return "lang"
+
+    label, conf = classify_nsfw(text)
+    if label == "nsfw" or conf < 0.99:
+        return "nsfw"
+
+    label, conf = clasify_toxic_speech(text)
+    if label == "toxic" or conf < 0.99:
+        return "toxic"
+
+    if not gopher_quality_filter(text):
+        return "gopher"
+
+    return None
+
+
+def passes_basic_filters(text: str) -> bool:
+    return basic_filter_reason(text) is None
+
+
 @cache
 def _get_quality_model():
     return fasttext.load_model(f"{get_shared_assets_path()}/classifiers/quality_classifier.bin")
@@ -95,5 +121,17 @@ def _get_quality_model():
 def classify_quality(text: str) -> tuple[str, float]:
     collapsed = text.replace('\n', ' ')
     labels, confidences = _get_quality_model().predict(collapsed)
+    labels_cleaned = [l.removeprefix('__label__') for l in labels]
+    return labels_cleaned[0], confidences[0]
+
+
+@cache
+def _get_c4_quality_model():
+    return fasttext.load_model(f"{get_shared_assets_path()}/classifiers/c4_classifier.bin")
+
+
+def classify_c4(text: str) -> tuple[str, float]:
+    collapsed = text.replace('\n', ' ')
+    labels, confidences = _get_c4_quality_model().predict(collapsed)
     labels_cleaned = [l.removeprefix('__label__') for l in labels]
     return labels_cleaned[0], confidences[0]

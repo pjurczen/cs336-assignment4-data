@@ -3,8 +3,8 @@ import random
 import re
 import shutil
 import unicodedata
-from collections import Counter
-from collections import defaultdict
+from collections import Counter, defaultdict
+from collections.abc import Hashable, Iterable, Mapping
 from itertools import combinations
 from pathlib import Path
 
@@ -14,14 +14,29 @@ from nltk.util import ngrams
 
 from cs336_data.union import UnionFind
 
+P = 2 ** 31 - 1  # a big prime number
+
+
+# --- Exact line deduplication -----------------------------------------------------------------------------------
+
+def _line_hash(line: str) -> int:
+    # Stable across processes (Python's hash() of a str is not), so counts from parallel workers can be added up.
+    return mmh3.hash64(line)[0]
+
+
+def count_lines(texts: Iterable[str]) -> Counter:
+    """How often each line occurs (by hash). Counters of different chunks can be added together."""
+    return Counter(_line_hash(line) for text in texts for line in text.splitlines(keepends=True))
+
+
+def drop_repeated_lines(text: str, counts: Counter) -> str:
+    """Keep only the lines that occur exactly once overall."""
+    return "".join(line for line in text.splitlines(keepends=True) if counts[_line_hash(line)] == 1)
+
 
 def remove_repeated_lines(texts: list[str]) -> list[str]:
-    """Exact line dedup in memory: drop every line that occurs more than once across all texts."""
-    lines_counter = Counter(hash(line) for text in texts for line in text.splitlines(keepends=True))
-    return [
-        "".join(line for line in text.splitlines(keepends=True) if lines_counter[hash(line)] == 1)
-        for text in texts
-    ]
+    counts = count_lines(texts)
+    return [drop_repeated_lines(text, counts) for text in texts]
 
 
 def exact_line_deduplication(input_files: list[os.PathLike], output_directory: os.PathLike) -> None:
@@ -34,6 +49,58 @@ def exact_line_deduplication(input_files: list[os.PathLike], output_directory: o
         (output_dir / Path(path).name).write_text(text)
 
 
+# --- MinHash + LSH deduplication --------------------------------------------------------------------------------
+
+def ngram_set(text: str, n: int) -> set[str]:
+    """Word n-grams of the normalized text (the whole text as one n-gram if it has fewer than n words)."""
+    words = _normalize(text).split()
+    return {" ".join(gram) for gram in ngrams(words, n)} or {" ".join(words)}
+
+
+def hash_functions(num_hashes: int, seed: int = 0) -> tuple[np.ndarray, np.ndarray]:
+    """The (mult, add) pairs of h_i(x) = (mult_i * x + add_i) mod P. Every document must use the same ones."""
+    rng = np.random.default_rng(seed)
+    return rng.integers(1, P, size=num_hashes, dtype=np.int64), rng.integers(0, P, size=num_hashes, dtype=np.int64)
+
+
+def signature(ngrams_of_doc: set[str], mult: np.ndarray, add: np.ndarray) -> np.ndarray:
+    """MinHash signature: for each hash function, the smallest hash of the document's n-grams."""
+    h = np.array([mmh3.hash(x) for x in ngrams_of_doc], dtype=np.int64) % P
+    table = (mult[:, None] * h[None, :] + add[:, None]) % P
+    return table.min(axis=1)
+
+
+def candidate_pairs(signatures: Mapping[Hashable, np.ndarray], num_bands: int) -> set[tuple]:
+    """LSH: documents that share all values of at least one band become candidate pairs."""
+    buckets = defaultdict(list)
+    for key, sig in signatures.items():
+        r = len(sig) // num_bands
+        for i in range(num_bands):
+            buckets[(i, sig[i * r: (i + 1) * r].tobytes())].append(key)  # same as tuple(...), but much smaller
+
+    pairs = set()
+    for keys in buckets.values():
+        if len(keys) > 1:
+            pairs.update(combinations(sorted(keys), 2))
+    return pairs
+
+
+def duplicate_groups(pairs: Iterable[tuple], ngram_sets: Mapping[Hashable, set[str]], threshold: float) -> list[list]:
+    """Keep the candidate pairs whose true Jaccard similarity is >= threshold, then group them (A~B, B~C -> {A,B,C}).
+    ngram_sets only needs entries for documents that appear in the pairs."""
+    duplicates = [(a, b) for a, b in pairs if _jaccard(ngram_sets[a], ngram_sets[b]) >= threshold]
+
+    keys = {key for pair in duplicates for key in pair}
+    uf = UnionFind(list(keys))
+    for a, b in duplicates:
+        uf.union(a, b)
+
+    groups = defaultdict(list)
+    for key in keys:
+        groups[uf.find(key)].append(key)
+    return list(groups.values())
+
+
 def minhash_deduplication(
         input_files: list[os.PathLike],
         num_hashes: int,
@@ -42,76 +109,27 @@ def minhash_deduplication(
         jaccard_threshold: float,
         output_directory: os.PathLike,
 ) -> None:
-    P: int = 2 ** 31 - 1  # a big prime number
-    k = num_hashes
-    r = num_hashes // num_bands
-    rng = np.random.default_rng(0)
-    mult = rng.integers(1, P, size=k, dtype=np.int64)
-    add = rng.integers(0, P, size=k, dtype=np.int64)
+    ngram_sets = {path: ngram_set(Path(path).read_text(), ngrams_n) for path in input_files}
 
-    ngrams_by_path: dict[os.PathLike, set[str]] = {}
-    for path in input_files:
-        with open(path) as f:
-            content = f.read()
-            normalized = _normalize(content)
-            words = normalized.split()
-            S = {" ".join(gram) for gram in ngrams(words, ngrams_n)} or {" ".join(words)}
-            ngrams_by_path[path] = S
+    mult, add = hash_functions(num_hashes)
+    signatures = {path: signature(s, mult, add) for path, s in ngram_sets.items()}
 
-    signatures_by_path: dict[os.PathLike, list[int]] = {}
-    for path, S in ngrams_by_path.items():
-        signatures_by_path[path] = _signature(S, mult, add, P)
+    groups = duplicate_groups(candidate_pairs(signatures, num_bands), ngram_sets, jaccard_threshold)
 
-    buckets = defaultdict(list)
-    for path, sig in signatures_by_path.items():
-        for i in range(num_bands):
-            band = tuple(sig[i * r: (i + 1) * r])
-            buckets[(i, band)].append(path)
-
-    candidate_pairs = set()
-    for paths in buckets.values():
-        if len(paths) > 1:
-            for p1, p2 in combinations(sorted(paths), 2):
-                candidate_pairs.add((p1, p2))
-
-    duplicate_pairs = set()
-    for p1, p2 in candidate_pairs:
-        S1, S2 = ngrams_by_path[p1], ngrams_by_path[p2]
-        jaccard = len(S1 & S2) / len(S1 | S2)
-        if jaccard >= jaccard_threshold:
-            duplicate_pairs.add((p1, p2))
-
-    paths = set()
-    for p1, p2 in duplicate_pairs:
-        paths.add(p1)
-        paths.add(p2)
-
-    uf = UnionFind(list(paths))
-    for p1, p2 in duplicate_pairs:
-        uf.union(p1, p2)
-
-    clusters = defaultdict(list)
-    for p in paths:
-        clusters[uf.find(p)].append(p)
-
-    output_documents = []
-    for docs in clusters.values():
-        output_documents.append(random.choice(docs))
-
-    for d in input_files:
-        if d not in paths:
-            output_documents.append(d)
+    dropped = set()
+    for group in groups:
+        kept = random.choice(group)
+        dropped.update(path for path in group if path != kept)
 
     out = Path(output_directory)
     out.mkdir(parents=True, exist_ok=True)
-    for d in output_documents:
-        shutil.copy(d, out / Path(d).name)
+    for path in input_files:
+        if path not in dropped:
+            shutil.copy(path, out / Path(path).name)
 
 
-def _signature(S: set[os.PathLike], mult: np.ndarray, add: np.ndarray, P: int) -> list[int]:
-    h = np.array([mmh3.hash(str(x)) for x in S], dtype=np.int64) % P
-    table = (mult[:, None] * h[None, :] + add[:, None]) % P
-    return table.min(axis=1)
+def _jaccard(a: set[str], b: set[str]) -> float:
+    return len(a & b) / len(a | b)
 
 
 def _normalize(text: str) -> str:

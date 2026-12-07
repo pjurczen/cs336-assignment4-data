@@ -11,35 +11,19 @@ import random
 
 from tqdm import tqdm
 
-from cs336_data.classifier import clasify_toxic_speech, classify_nsfw
-from cs336_data.language import identify_language
-from cs336_data.quality import gopher_quality_filter
+from cs336_data.quality import passes_basic_filters
 from cs336_data.warc import Page, iter_pages
 
 
-def passes_basic_filters(page: Page) -> bool:
-    if page.status != 200 or "html" not in (page.content_type or "") or not page.text:
-        return False
-
-    label, conf = identify_language(page.text)
-    if label != "en" or conf < 0.80:
-        return False
-
-    label, conf = classify_nsfw(page.text)
-    if label == "nsfw" or conf < 0.99:
-        return False
-
-    label, conf = clasify_toxic_speech(page.text)
-    if label == "toxic" or conf < 0.99:
-        return False
-
-    return gopher_quality_filter(page.text)
+def is_html_page(page: Page) -> bool:
+    # WARC responses also include redirects, errors, PDFs, ...
+    return page.status == 200 and "html" in (page.content_type or "") and bool(page.text)
 
 
 def build_examples(source: str, label: str) -> list[str]:
     examples = []
     for page in tqdm(iter_pages(source), desc=label):
-        if passes_basic_filters(page):
+        if is_html_page(page) and passes_basic_filters(page.text):
             examples.append(f"__label__{label} {' '.join(page.text.split())}")
     return examples
 

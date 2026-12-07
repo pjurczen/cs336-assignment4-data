@@ -7,17 +7,13 @@ Example:
 import random
 
 import numpy as np
-import tldextract
-from fastwarc.warc import ArchiveIterator, WarcRecordType
 from tqdm import tqdm
 from transformers import AutoTokenizer
 
-from cs336_data.classifier import clasify_toxic_speech, classify_nsfw
 from cs336_data.common import get_shared_assets_path
 from cs336_data.duplication import remove_repeated_lines
-from cs336_data.language import identify_language
-from cs336_data.quality import c4_clean, gopher_quality_filter
-from cs336_data.warc import Page
+from cs336_data.quality import c4_clean, passes_basic_filters
+from cs336_data.warc import Page, iter_wet_pages
 from cs336_data.wet_files import EnglishWetFiles
 
 EOT = 50256
@@ -63,36 +59,6 @@ def load_positive_docs() -> list[str]:
     return [tokenizer.decode(d, clean_up_tokenization_spaces=False) for d in docs_ids]
 
 
-def iter_wet_pages(path):
-    # WET files hold plain-text "conversion" records (no HTML, no HTTP), so iter_pages can't read them.
-    with open(path, "rb") as f:
-        for record in ArchiveIterator(f, record_types=WarcRecordType.conversion):
-            url = record.headers.get("WARC-Target-URI")
-            yield Page(
-                url=url,
-                domain=tldextract.extract(url).fqdn.lower().removeprefix("www."),  # full hostname, to match the C4 list
-                status=None,
-                content_type=record.headers.get("Content-Type"),
-                text=record.reader.read().decode("utf-8", errors="replace"),
-            )
-
-
-def passes_basic_filters(page: Page) -> bool:
-    label, conf = identify_language(page.text)
-    if label != "en" or conf < 0.80:
-        return False
-
-    label, conf = classify_nsfw(page.text)
-    if label == "nsfw" or conf < 0.99:
-        return False
-
-    label, conf = clasify_toxic_speech(page.text)
-    if label == "toxic" or conf < 0.99:
-        return False
-
-    return gopher_quality_filter(page.text)
-
-
 def passes_domain_filter(page: Page) -> bool:
     return page.domain not in C4_DOMAINS
 
@@ -103,7 +69,7 @@ def build_negative_texts(source, n: int) -> list[str]:
         if not passes_domain_filter(page):
             continue
         page.text = c4_clean(page.text) or ""  # the C4 positives went through the same cleaning
-        if page.text and passes_basic_filters(page):
+        if page.text and passes_basic_filters(page.text):
             texts.append(page.text)
             if len(texts) == n:
                 break
