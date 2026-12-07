@@ -29,7 +29,8 @@ DEDUPED_DIR = "data/deduped"
 
 
 def _counts(df: pl.DataFrame) -> dict:
-    return {"documents": len(df), "chars": int(df["n_chars"].sum() or 0)}
+    # Int64: str.len_chars() gives UInt32, whose sum wraps around above ~4.29B
+    return {"documents": len(df), "chars": int(df["n_chars"].cast(pl.Int64).sum() or 0)}
 
 
 def dedup_shard(files: list[str], output_path: str) -> dict:
@@ -69,7 +70,8 @@ def dedup_shard(files: list[str], output_path: str) -> dict:
 
     df = df.with_columns(pl.Series("text", new_texts))
     df = df.filter(pl.col("text").is_not_null())
-    df = df.with_columns(pl.col("text").str.len_chars().alias("n_chars"))
+    df = df.with_columns(
+        pl.col("text").str.len_chars().cast(pl.Int64).alias("n_chars"))  # UInt32 would overflow in sums
     stats["after_line_dedup"] = _counts(df)
 
     Path(output_path).parent.mkdir(parents=True, exist_ok=True)
@@ -78,11 +80,12 @@ def dedup_shard(files: list[str], output_path: str) -> dict:
 
 
 def select(shard_paths: list[str], output: str, token_budget: int) -> dict:
-    """Step 4 over all shards: keep the highest-p_c4 documents up to ~token_budget tokens."""
+    """Step 4 over all shards: keep the highest-p_c4 documents up to ~token_budget tokens.
+    Returns the counts of all deduplicated documents and of the selected ones."""
     # find the threshold from the scores only (no text in memory)
     scores = (
         pl.scan_parquet(shard_paths)
-        .select("p_c4", "n_chars")
+        .select("p_c4", pl.col("n_chars").cast(pl.Int64))  # Int64: older shard files store UInt32, which overflows
         .sort("p_c4", descending=True)  # best documents first
         .with_columns((pl.col("n_chars").cum_sum() / CHARS_PER_TOKEN).alias("cum_tokens"))  # running total of tokens
         .collect()
@@ -93,9 +96,9 @@ def select(shard_paths: list[str], output: str, token_budget: int) -> dict:
     # stream the selected documents into the output file
     pl.scan_parquet(shard_paths).filter(pl.col("p_c4") >= threshold).sink_parquet(output)
 
-    counts = _counts(scores.filter(pl.col("p_c4") >= threshold))
-    counts["lowest_p_c4"] = threshold
-    return counts
+    selected = _counts(scores.filter(pl.col("p_c4") >= threshold))
+    selected["lowest_p_c4"] = threshold
+    return {"after_line_dedup": _counts(scores), "selected": selected}
 
 
 def split_into_shards(files: list[str], num_shards: int) -> list[list[str]]:
@@ -143,24 +146,41 @@ def select_on_modal(shard_paths: list[str], output: str, token_budget: int) -> d
     return counts
 
 
+def previous_stats(output: str) -> dict:
+    """With --reuse-shards, keep the dedup counts (loaded, after_minhash) of the run that wrote the shards."""
+    path = Path(output).with_suffix(".stats.json")
+    if not path.exists():
+        return {}
+    with open(path) as f:
+        return {step: counts for step, counts in json.load(f).items() if step in ("loaded", "after_minhash")}
+
+
 @app.local_entrypoint()
 def modal_main(input_dir: str = "data/filtered", output: str = "data/selected.parquet",
-               token_budget: int = 3_000_000_000, num_shards: int = 4):
-    shards = split_into_shards(list_filtered_files.remote(input_dir), num_shards)
-    shard_paths = [f"{DEDUPED_DIR}/shard_{i:02d}.parquet" for i in range(len(shards))]
+               token_budget: int = 3_000_000_000, num_shards: int = 4, reuse_shards: bool = False):
+    if reuse_shards:  # skip dedup, select from the shards already in DEDUPED_DIR
+        shard_paths = list_filtered_files.remote(DEDUPED_DIR)
+        stats = previous_stats(output)
+    else:
+        shards = split_into_shards(list_filtered_files.remote(input_dir), num_shards)
+        shard_paths = [f"{DEDUPED_DIR}/shard_{i:02d}.parquet" for i in range(len(shards))]
+        stats = add_up(dedup_on_modal.starmap(zip(shards, shard_paths)))
 
-    stats = add_up(dedup_on_modal.starmap(zip(shards, shard_paths)))
-    stats["selected"] = select_on_modal.remote(shard_paths, output, token_budget)
+    stats.update(select_on_modal.remote(shard_paths, output, token_budget))
     report(stats, output)  # printed and saved on your machine; the data itself stays on the volume
 
 
-def local_main(input_dir: str, output: str, token_budget: int, num_shards: int) -> None:
-    files = sorted(str(p) for p in Path(input_dir).glob("*.parquet"))
-    shards = split_into_shards(files, num_shards)
-    shard_paths = [f"{DEDUPED_DIR}/shard_{i:02d}.parquet" for i in range(len(shards))]
+def local_main(input_dir: str, output: str, token_budget: int, num_shards: int, reuse_shards: bool) -> None:
+    if reuse_shards:
+        shard_paths = sorted(str(p) for p in Path(DEDUPED_DIR).glob("*.parquet"))
+        stats = previous_stats(output)
+    else:
+        files = sorted(str(p) for p in Path(input_dir).glob("*.parquet"))
+        shards = split_into_shards(files, num_shards)
+        shard_paths = [f"{DEDUPED_DIR}/shard_{i:02d}.parquet" for i in range(len(shards))]
+        stats = add_up(dedup_shard(shard, path) for shard, path in zip(shards, shard_paths))
 
-    stats = add_up(dedup_shard(shard, path) for shard, path in zip(shards, shard_paths))
-    stats["selected"] = select(shard_paths, output, token_budget)
+    stats.update(select(shard_paths, output, token_budget))
     report(stats, output)
 
 
@@ -170,5 +190,6 @@ if __name__ == "__main__":
     parser.add_argument("--output", default="data/selected.parquet", help="where to write the selected documents")
     parser.add_argument("--token-budget", type=int, default=3_000_000_000, help="unique tokens to keep")
     parser.add_argument("--num-shards", type=int, default=1, help="dedup runs per shard; fewer shards = better dedup")
+    parser.add_argument("--reuse-shards", action="store_true", help="skip dedup and select from existing shards")
     args = parser.parse_args()
-    local_main(args.input_dir, args.output, args.token_budget, args.num_shards)
+    local_main(args.input_dir, args.output, args.token_budget, args.num_shards, args.reuse_shards)

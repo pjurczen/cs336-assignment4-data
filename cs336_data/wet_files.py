@@ -1,6 +1,8 @@
 import gzip
 import shutil
 import tempfile
+import time
+import urllib.error
 import urllib.request
 from collections.abc import Callable
 from functools import cached_property
@@ -18,6 +20,21 @@ from cs336_data.language import identify_english
 from cs336_data.modal_utils import VOLUME_MOUNTS, app, build_image
 
 BASE_URL = "https://data.commoncrawl.org/"
+
+
+def _download_with_retries(url: str, path: Path, attempts: int = 8) -> None:
+    """Common Crawl's server sometimes rejects requests under load (502/503), so retry with growing waits."""
+    for attempt in range(attempts):
+        try:
+            urllib.request.urlretrieve(url, path)
+            return
+        except (urllib.error.HTTPError, urllib.error.URLError, TimeoutError) as e:
+            if attempt == attempts - 1:
+                # re-raise as a plain error: HTTPError can't be sent back from a Modal container (not picklable)
+                raise RuntimeError(f"failed to download {url}: {e}") from None
+            wait = min(2 ** attempt * 5, 300)  # 5s, 10s, 20s, ... up to 5 min
+            print(f"download of {url} failed ({e}), retrying in {wait}s", flush=True)
+            time.sleep(wait)
 
 
 
@@ -49,7 +66,7 @@ class _EnglishWetFile(Furu[Path]):
                 local_wet_path = Path("/tmp") / wet_url.split("/")[-1]
                 if not local_wet_path.exists():
                     self.logger.info("Downloading %s to %s", wet_url, local_wet_path)
-                    urllib.request.urlretrieve(wet_url, local_wet_path)
+                    _download_with_retries(wet_url, local_wet_path)
                 else:
                     self.logger.info("Using cached WET file %s", local_wet_path)
                 with gzip.open(local_wet_path, "rb") as input_stream:
@@ -81,7 +98,8 @@ class _EnglishWetFile(Furu[Path]):
         return get_shared_assets_path() / "furu"
 
 
-@app.function(image=build_image(), volumes=VOLUME_MOUNTS, timeout=60 * 60 * 12, max_containers=128)
+# Fewer parallel downloads than the original 128: Common Crawl's server answers too many at once with 502/503.
+@app.function(image=build_image(), volumes=VOLUME_MOUNTS, timeout=60 * 60 * 12, max_containers=32)
 def make_wet_file_on_modal(wet_file: _EnglishWetFile) -> Path:
     return wet_file.load_or_create()
 
